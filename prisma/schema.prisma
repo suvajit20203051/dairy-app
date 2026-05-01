@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int           @id @default(autoincrement())
+  name         String        @db.VarChar(100)
+  phone        String?       @db.VarChar(15)
+  address      String?       @db.Text
+  username     String        @unique @db.VarChar(50)
+  password     String        @db.VarChar(255)
+  role         Role          @default(customer)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  dailyEntries DailyEntry[]
+  payments     Payment[]
+
+  @@map("users")
+}
+
+enum Role {
+  admin
+  customer
+}
+
+model Product {
+  id    Int     @id @default(autoincrement())
+  name  String  @db.VarChar(50)
+  price Decimal @db.Decimal(10, 2)
+
+  @@map("products")
+}
+
+model DailyEntry {
+  id         Int      @id @default(autoincrement())
+  userId     Int      @map("user_id")
+  date       DateTime @db.Date
+  milkQty    Decimal? @default(0) @db.Decimal(5, 2) @map("milk_qty")
+  curdQty    Decimal? @default(0) @db.Decimal(5, 2) @map("curd_qty")
+  paneerQty  Decimal? @default(0) @db.Decimal(5, 2) @map("paneer_qty")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("daily_entries")
+}
+
+model Payment {
+  id      Int           @id @default(autoincrement())
+  userId  Int           @map("user_id")
+  amount  Decimal?      @db.Decimal(10, 2)
+  status  PaymentStatus @default(pending)
+  date    DateTime?     @db.Date
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
+
+enum PaymentStatus {
+  pending
+  paid
+}
